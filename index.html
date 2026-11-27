@@ -609,7 +609,7 @@
     </div>
 
     <button class="alt" onclick="keluar()">Keluar</button>
-    <p style="text-align:center;font-size:12px;color:var(--abu);margin:6px 0 0">Versi tampilan 27 Nov 2026 &middot; v9 (smart board, konfeti jatuh ringan)</p>
+    <p style="text-align:center;font-size:12px;color:var(--abu);margin:6px 0 0">Versi tampilan 27 Nov 2026 &middot; v11 (smart board, perbaikan kirim suara)</p>
   </section>
 
   <section id="pantauView" class="hide">
@@ -813,23 +813,40 @@
     if(!Object.keys(data).length) box.appendChild(el('p', 'Belum ada kandidat.'));
   }
 
+  let sedangKirim = false;
   async function kirimSuara(){
+    if(sedangKirim) return;
     const pilih = document.querySelector('input[name=k]:checked');
     if(!pilih){ alert('Pilih salah satu kandidat.'); return; }
     if(!confirm('Yakin memilih ' + pilih.dataset.nama + '? Pilihan tidak bisa diubah.')) return;
+    const tombol = document.querySelector('#voteView > button');
+    const nisn = currentNisn;
+    sedangKirim = true;
+    tombol.disabled = true; tombol.textContent = 'Mengirim... jangan tutup halaman';
     try{
-      // transaction: hanya satu HP yang bisa menandai NISN ini sudah memilih
-      const res = await db.ref('pemilih/' + currentNisn + '/sudah')
-        .transaction(v => v === true ? undefined : true);
-      if(!res.committed){ alert('NISN ini sudah memilih.'); show('loginView'); return; }
-      await db.ref('suara').push({
+      // tanda "sudah memilih" dan suara dikirim SEKALIGUS: dua-duanya tersimpan atau dua-duanya gagal.
+      // Rules database hanya mengizinkan "sudah" berubah dari false ke true, jadi satu NISN tidak bisa memilih dua kali.
+      const upd = {};
+      upd['pemilih/' + nisn + '/sudah'] = true;
+      upd['suara/' + db.ref('suara').push().key] = {
         kandidat: pilih.value,
         waktu: firebase.database.ServerValue.TIMESTAMP
-      });
+      };
+      await db.ref().update(upd);
       show('doneView');
     }catch(e){
-      alert('Gagal mengirim suara. Coba lagi.');
+      // cari tahu penyebabnya supaya pesannya jelas
+      let sudah = false, status = 'buka';
+      try{
+        sudah = (await db.ref('pemilih/' + nisn + '/sudah').once('value')).val() === true;
+        status = (await db.ref('pengaturan/status').once('value')).val();
+      }catch(x){}
+      if(sudah){ alert('NISN ini sudah memilih.'); show('loginView'); }
+      else if(status !== 'buka'){ alert('Pemilihan sudah ditutup. Suara tidak terkirim.'); show('loginView'); }
+      else alert('Gagal mengirim suara. Coba lagi.');
     }
+    sedangKirim = false;
+    tombol.disabled = false; tombol.textContent = 'Kirim suara';
   }
 
   function keluar(){
@@ -1328,7 +1345,7 @@
     const c=$('konfeti'), x=c.getContext('2d');
     if(c.width!==innerWidth||c.height!==innerHeight){ c.width=innerWidth; c.height=innerHeight; }
     x.clearRect(0,0,c.width,c.height);
-    if(pgHujan&&Math.random()<.12) pgPart.push({x:Math.random()*c.width,y:-20,vx:(Math.random()-.5)*1.5,vy:1+Math.random()*2,w:6+Math.random()*6,h:10+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.2,c:PG_WARNA[Math.floor(Math.random()*6)]});
+    if(pgHujan&&Math.random()<.5) pgPart.push({x:Math.random()*c.width,y:-20,vx:(Math.random()-.5)*1.5,vy:1+Math.random()*2,w:6+Math.random()*6,h:10+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.2,c:PG_WARNA[Math.floor(Math.random()*6)]});
     pgPart=pgPart.filter(p=>p.y<c.height+30);
     pgPart.forEach(p=>{
       p.vy+=.12; p.vx*=.992; p.vy*=.992; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr;
@@ -1428,8 +1445,8 @@
     if(pgLagu){ pgDentum(pgAudio().currentTime+.05); pgLagu.muted=pgBisu; pgLagu.play().catch(()=>{}); } else pgFanfare();
     const W=innerWidth, H=innerHeight;
     [0,700,1500,2600].forEach((d,i)=>pgWaktu.push(setTimeout(()=>{
-      if(i%2===0){ pgLedak(75,0,H,-Math.PI/3,.7,22); pgLedak(75,W,H,-2*Math.PI/3,.7,22); }
-      else pgLedak(60,W/2,H*.38,-Math.PI/2,Math.PI*2,14);
+      if(i%2===0){ pgLedak(110,0,H,-Math.PI/3,.7,22); pgLedak(110,W,H,-2*Math.PI/3,.7,22); }
+      else pgLedak(90,W/2,H*.38,-Math.PI/2,Math.PI*2,14);
     },d)));
     pgWaktu.push(setTimeout(()=>{ pgHujan=true; },1500));
   }
