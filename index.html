@@ -609,7 +609,7 @@
     </div>
 
     <button class="alt" onclick="keluar()">Keluar</button>
-    <p style="text-align:center;font-size:12px;color:var(--abu);margin:6px 0 0">Versi tampilan 27 Nov 2026 &middot; v8 (smart board, selalu ringan)</p>
+    <p style="text-align:center;font-size:12px;color:var(--abu);margin:6px 0 0">Versi tampilan 27 Nov 2026 &middot; v9 (smart board, konfeti jatuh ringan)</p>
   </section>
 
   <section id="pantauView" class="hide">
@@ -1328,7 +1328,7 @@
     const c=$('konfeti'), x=c.getContext('2d');
     if(c.width!==innerWidth||c.height!==innerHeight){ c.width=innerWidth; c.height=innerHeight; }
     x.clearRect(0,0,c.width,c.height);
-    if(pgHujan&&Math.random()<.5) pgPart.push({x:Math.random()*c.width,y:-20,vx:(Math.random()-.5)*1.5,vy:1+Math.random()*2,w:6+Math.random()*6,h:10+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.2,c:PG_WARNA[Math.floor(Math.random()*6)]});
+    if(pgHujan&&Math.random()<.12) pgPart.push({x:Math.random()*c.width,y:-20,vx:(Math.random()-.5)*1.5,vy:1+Math.random()*2,w:6+Math.random()*6,h:10+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.2,c:PG_WARNA[Math.floor(Math.random()*6)]});
     pgPart=pgPart.filter(p=>p.y<c.height+30);
     pgPart.forEach(p=>{
       p.vy+=.12; p.vx*=.992; p.vy*=.992; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr;
@@ -1431,6 +1431,7 @@
       if(i%2===0){ pgLedak(75,0,H,-Math.PI/3,.7,22); pgLedak(75,W,H,-2*Math.PI/3,.7,22); }
       else pgLedak(60,W/2,H*.38,-Math.PI/2,Math.PI*2,14);
     },d)));
+    pgWaktu.push(setTimeout(()=>{ pgHujan=true; },1500));
   }
 
   $('pgTutup').onclick=pgTutup;
